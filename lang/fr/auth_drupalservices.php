@@ -19,6 +19,10 @@
  *
  */
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 $string['drupalservices:config'] = 'Peut configurer le SSO Drupal';
 
 $string['privacy:metadata'] = 'Ce plugin ne détient pas directement de données utilisateur';

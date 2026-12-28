@@ -33,14 +33,19 @@
  * @link     https://github.com/cannod/moodle-drupalservices
  *
  */
+
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2025022100; // The current plugin version (Date: YYYYMMDDXX).
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
+$plugin->version = 2026090400; // The current plugin version (Date: YYYYMMDDXX).
 $plugin->requires = 2022041900; // Requires this Moodle version.
 $plugin->component = 'auth_drupalservices'; // Full name of the plugin (used for diagnostics).
 $plugin->maturity = MATURITY_RC;
-$plugin->release = '4.5.0 (Build 2025022100)';
+$plugin->release = '4.5.0 (Build 2026090400)';
 $plugin->supported = [401, 405];
 
 // Non moodle attributes.
-$plugin->codeincrement = '4.5.0003';
+$plugin->codeincrement = '4.5.0004';

@@ -18,6 +18,10 @@
  * This is explictely a non logged page thus unprotected.
  */
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 require('../../config.php');
 
 if (isloggedin()) {

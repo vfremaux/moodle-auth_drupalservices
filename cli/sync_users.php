@@ -42,6 +42,10 @@
  * @todo MDL-50264 This will be deleted in Moodle 3.2.
  */
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 define('CLI_SCRIPT', true);
 
 require(__DIR__.'/../../../config.php'); // global moodle config file.

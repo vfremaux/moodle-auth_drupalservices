@@ -18,6 +18,11 @@
  * @link     https://github.com/cannod/moodle-drupalservices
  *
  */
+
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 $string['drupalservices:config'] = 'Can configure Drupal SSO gate';
 
 $string['privacy:metadata'] = 'This plugin has no direct user data hold by itself.';
