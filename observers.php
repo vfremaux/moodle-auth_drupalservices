@@ -14,6 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 /**
  * Version details.
  *
@@ -32,7 +36,7 @@ class auth_drupalservices_observer {
     public static function on_user_updated($e) {
         global $DB, $CFG;
 
-        if (is_dir($CFG->dirroot.'/auth/netypareo')) {
+        if (is_dir($CFG->dirroot.'/auth/netypareo') && is_enabled_auth('drupalservices')) {
             $userfield = $DB->get_record('user_info_field', ['shortname' => 'netypareo_usertype']);
             $usertype = $DB->get_field('user_info_data', 'data', ['userid' => $e->objectid, 'fieldid' => $userfield->id]);
 

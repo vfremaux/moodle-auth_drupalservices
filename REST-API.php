@@ -18,7 +18,10 @@
  * @link     https://github.com/cannod/moodle-drupalservices
  *
  */
-defined('MOODLE_INTERNAL') || die();
+
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
 // *****************************************************************************************
 // defines an object for working with a remote API, not using Drupal API
