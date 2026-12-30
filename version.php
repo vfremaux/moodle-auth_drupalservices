@@ -26,12 +26,12 @@
  *
  * PHP version 5
  *
- * @category auth
  * @package  auth_drupalservices
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
  * @link     https://github.com/cannod/moodle-drupalservices
  *
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -48,4 +48,4 @@ $plugin->release = '4.5.0 (Build 2026090400)';
 $plugin->supported = [401, 405];
 
 // Non moodle attributes.
-$plugin->codeincrement = '4.5.0004';
+$plugin->codeincrement = '4.5.0005';

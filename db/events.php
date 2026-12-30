@@ -18,9 +18,9 @@
  * Global settings.
  *
  * @package    auth_drupalservices
- * @category   auth
  * @author     Valery Fremaux <valery.fremaux@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -29,20 +29,20 @@ defined('MOODLE_INTERNAL') || die();
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
-$observers = array (
-    array(
+$observers = [
+    [
         'eventname'   => '\core\event\user_created',
         'callback'    => 'auth_drupalservices_observer::on_user_created',
         'includefile' => '/auth/drupalservices/observers.php',
         'internal'    => true,
         'priority'    => 9999,
-    ),
-    array(
+    ],
+    [
         'eventname'   => '\core\event\user_updated',
         'callback'    => 'auth_drupalservices_observer::on_user_updated',
         'includefile' => '/auth/drupalservices/observers.php',
         'internal'    => true,
         'priority'    => 9999,
-    ),
+    ],
 
-);
+];

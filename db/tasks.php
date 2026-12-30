@@ -20,6 +20,7 @@
  * @package    auth_drupalservices
  * @category   task
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -28,8 +29,8 @@ defined('MOODLE_INTERNAL') || die();
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
-$tasks = array(
-    array(
+$tasks = [
+    [
         'classname' => 'auth_drupalservices\task\sync_task',
         'blocking' => 0,
         'minute' => '0',
@@ -37,6 +38,6 @@ $tasks = array(
         'day' => '*',
         'month' => '*',
         'dayofweek' => '*',
-        'disabled' => 1
-    )
-);
+        'disabled' => 1,
+    ],
+];

@@ -26,12 +26,12 @@
  *
  * PHP version 5
  *
- * @category CategoryName
- * @package  Drupal_Services
+ * @package  auth_drupalservices
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
  * @link     https://github.com/cannod/moodle-drupalservices
  *
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -40,14 +40,14 @@ defined('MOODLE_INTERNAL') || die();
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
-$capabilities = array(
-  'auth/drupalservices:config' => array(
+$capabilities = [
+  'auth/drupalservices:config' => [
 
     'riskbitmask' => RISK_CONFIG,
 
     'captype' => 'write',
     'contextlevel' => CONTEXT_SYSTEM,
-    'archetypes' => array(
-    )
-  ),
-);
+    'archetypes' => [
+    ],
+  ],
+];

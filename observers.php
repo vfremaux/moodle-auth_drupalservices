@@ -17,21 +17,25 @@
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
 /**
  * Version details.
  *
  * @package     auth_drupalservices
- * @category    auth
  * @author      Valery Fremaux <valery.fremaux@gmail.com>
  * @copyright   2012 onwards Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/**
+ * Auth drupalservices observer class.
+ */
 class auth_drupalservices_observer {
 
     /**
      * We will check for info about usertype to update drupal portal attributes.
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     public static function on_user_updated($e) {
         global $DB, $CFG;
@@ -81,7 +85,7 @@ class auth_drupalservices_observer {
                     }
                 }
 
-                // Then set
+                // Then set.
                 switch ($usertype) {
                     case "student": {
                         if ($fieldap) {
@@ -109,6 +113,11 @@ class auth_drupalservices_observer {
     }
 
     // Same processing.
+    /**
+     * On user created.
+     * @param mixed $e
+     * @return mixed
+     */
     public static function on_user_created($e) {
         return self::on_user_updated($e);
     }

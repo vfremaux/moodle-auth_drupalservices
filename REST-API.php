@@ -1,4 +1,19 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 /**
  * Authentication Plugin: Drupal Services Single Sign-on
  *
@@ -11,61 +26,82 @@
  *
  * PHP version 5
  *
- * @category CategoryName
- * @package  Drupal_Services
+ * @package  auth_drupalservices
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
  * @link     https://github.com/cannod/moodle-drupalservices
  *
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
 // *****************************************************************************************
 // defines an object for working with a remote API, not using Drupal API
+/**
+ * RemoteAPI class.
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
+ */
 class RemoteAPI {
 
+    /** @var mixed Drupalversion. */
     public $drupalversion;
 
+    /** @var mixed Gateway. */
     public $gateway;
 
+    /** @var mixed Host uri. */
     public $host_uri;
 
+    /** @var mixed Endpoint uri. */
     public $endpoint_uri;
 
+    /** @var array Status. */
     public $status;
 
-    public $session;    // the session name (obtained at login)
+    /** @var mixed Session. */
+    public $session;    // The session name (obtained at login).
 
-    public $sessid;     // the session id (obtained at login)
+    public $sessid;     // The session id (obtained at login).
 
     protected $logoutToken;
 
+    /** @var mixed CSRFToken. */
     protected $CSRFToken;
 
-    public $curldefaults = array(
+    /** @var array Curldefaults. */
+    public $curldefaults = [
         CURLOPT_FAILONERROR => true,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 20,
         CURLOPT_SSL_VERIFYPEER => false,
-    );
+    ];
 
     const RemoteAPI_status_unconnected = 0;
     const RemoteAPI_status_loggedin    = 1;
 
     // *****************************************************************************
-    public function __construct( $host_uri, $status = RemoteAPI::RemoteAPI_status_unconnected, $drupalsession = array(), $timeout = 60 ) {
+    /**
+     * Constructor.
+     * @param mixed $hosturi
+     * @param array $status
+     * @param mixed $drupalsession
+     * @param int $timeout
+     */
+    public function __construct($hosturi, $status = self::RemoteAPI_status_unconnected, $drupalsession = [], $timeout = 60 ) {
 
         $this->drupalversion = get_config('auth_drupalservices', 'drupalversion');
         $config = get_config('auth_drupalservices');
 
-        $this->host_uri = $host_uri;
+        $this->host_uri = $hosturi;
         if ($config) {
-            $this->endpoint_uri = $host_uri.'/moodlesso';
+            $this->endpoint_uri = $hosturi.'/moodlesso';
         } else {
-            $this->endpoint_uri = $host_uri;
+            $this->endpoint_uri = $hosturi;
         }
 
         $this->curldefaults[CURLOPT_TIMEOUT] = $timeout;
@@ -81,18 +117,30 @@ class RemoteAPI {
     // *****************************************************************************
     // after login, the string generated here needs to be included in any http headers,
     // under the key 'Cookie':
-    private function GetCookieHeader() {
+    /**
+     * Getcookieheader.
+     * @return mixed
+     */
+    private function getcookieheader() {
         return $this->session.'='.$this->sessid;
     }
 
     // *****************************************************************************
     // after login, the string generated here needs to be included in any http headers,
     // under the key 'X-CSRF-Token':
-    private function GetCSRFTokenHeader() {
+    /**
+     * Getcsrftokenheader.
+     * @return string
+     */
+    private function getcsrftokenheader() {
         return 'X-CSRF-Token: '.$this->CSRFToken;
     }
 
-    private function GetCSRFToken() {
+    /**
+     * Getcsrftoken.
+     * @return mixed
+     */
+    private function getcsrftoken() {
 
         if ($this->drupalversion < 8) {
             $url = $this->endpoint_uri.'/user/token';
@@ -118,22 +166,28 @@ class RemoteAPI {
 
     // *****************************************************************************
     // return the standard set of curl options for a POST
-    private function GetCurlPostOptions( $url, $data, $includeAuthCookie = false, $includeCSRFToken = false ) {
+    /**
+     * Getcurlpostoptions.
+     * @param string $url
+     * @param object $data
+     * @param mixed $includeauthcookie
+     * @param mixed $includecsrftoken
+     * @return mixed
+     */
+    private function getcurlpostoptions($url, $data, $includeauthcookie = false, $includecsrftoken = false ) {
         $ret = [
             CURLOPT_URL => $url,
-            // CURLOPT_HTTPHEADER => array('Accept: application/json,application/vnd.php.serialized,application/x-www-form-urlencoded,application/xml,multipart/form-data,text/xml'),
-            CURLOPT_HTTPHEADER => array('Accept: */*'),
+            CURLOPT_HTTPHEADER => ['Accept: */*'],
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $data,
             CURLOPT_SSL_VERIFYPEER => false,
-            // CURLOPT_VERBOSE => true,
         ] + $this->curldefaults;
 
-        if ($includeAuthCookie) {
+        if ($includeauthcookie) {
             $ret[CURLOPT_COOKIE] = $this->GetCookieHeader();
         }
 
-        if ($includeCSRFToken) {
+        if ($includecsrftoken) {
             $ret[CURLOPT_HTTPHEADER][] = $this->GetCSRFTokenHeader();
         }
 
@@ -142,10 +196,17 @@ class RemoteAPI {
 
     // *****************************************************************************
     // return the standard set of curl options for a GET
-    private function GetCurlGetOptions( $url, $includeAuthCookie = false) {
+    /**
+     * Getcurlgetoptions.
+     * @param string $url
+     * @param mixed $includeauthcookie
+     * @return mixed
+     */
+    private function getcurlgetoptions($url, $includeauthcookie = false) {
 
         $headers = [
-            'Accept: application/json, application/vnd.php.serialized, application/x-www-form-urlencoded, application/xml, multipart/form-data, text/xml'
+            'Accept: application/json, application/vnd.php.serialized, application/x-www-form-urlencoded, '
+                .'application/xml, multipart/form-data, text/xml',
         ];
 
         $ret = [
@@ -155,7 +216,7 @@ class RemoteAPI {
             CURLOPT_SSL_VERIFYPEER => false,
         ] + $this->curldefaults;
 
-        if ($includeAuthCookie) {
+        if ($includeauthcookie) {
             $ret[CURLOPT_COOKIE] = $this->GetCookieHeader();
         }
 
@@ -164,19 +225,27 @@ class RemoteAPI {
 
     // *****************************************************************************
     // return the standard set of curl options for a PUT
-    private function GetCurlPutOptions( $url, $data, $includeAuthCookie = false ) {
+    /**
+     * Getcurlputoptions.
+     * @param string $url
+     * @param object $data
+     * @param mixed $includeauthcookie
+     * @return mixed
+     */
+    private function getcurlputoptions($url, $data, $includeauthcookie = false ) {
         $ret = [
             CURLOPT_URL => $url,
             CURLOPT_CUSTOMREQUEST => 'PUT',
             CURLOPT_HTTPHEADER => [
-                'Content-Length: ' . strlen($data),
-                'Accept: application/json, application/vnd.php.serialized, application/x-www-form-urlencoded, application/xml, multipart/form-data, text/xml'
+                'Content-Length: '.strlen($data),
+                'Accept: application/json, application/vnd.php.serialized, application/x-www-form-urlencoded, '
+                    .'application/xml, multipart/form-data, text/xml',
             ],
             CURLOPT_POSTFIELDS => $data,
             CURLOPT_SSL_VERIFYPEER => false,
         ] + $this->curldefaults;
 
-        if ($includeAuthCookie) {
+        if ($includeauthcookie) {
             $ret[CURLOPT_COOKIE] = $this->GetCookieHeader();
         }
 
@@ -185,16 +254,23 @@ class RemoteAPI {
 
     // *****************************************************************************
     // return the standard set of curl options for a DELETE
-    private function GetCurlDeleteOptions( $url, $includeAuthCookie = false ) {
+    /**
+     * Getcurldeleteoptions.
+     * @param string $url
+     * @param mixed $includeauthcookie
+     * @return mixed
+     */
+    private function getcurldeleteoptions($url, $includeauthcookie = false ) {
         $ret = [
             CURLOPT_URL => $url,
             CURLOPT_HTTPHEADER => [
-                'Accept: application/json, application/vnd.php.serialized, application/x-www-form-urlencoded, application/xml, multipart/form-data, text/xml'],
+                'Accept: application/json, application/vnd.php.serialized, application/x-www-form-urlencoded, '
+                    .'application/xml, multipart/form-data, text/xml'],
             CURLOPT_CUSTOMREQUEST => 'DELETE',
             CURLOPT_SSL_VERIFYPEER => false,
         ] + $this->curldefaults;
 
-        if ($includeAuthCookie) {
+        if ($includeauthcookie) {
             $ret[CURLOPT_COOKIE] = $this->GetCookieHeader();
         }
 
@@ -203,8 +279,14 @@ class RemoteAPI {
 
     // *****************************************************************************
     // return false if we're logged in
-    private function VerifyUnconnected($caller) {
-        if ($this->status != RemoteAPI::RemoteAPI_status_unconnected) {
+    /**
+     * Verifyunconnected.
+     * @param mixed $caller
+     * @return bool
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    private function verifyunconnected($caller) {
+        if ($this->status != self::RemoteAPI_status_unconnected) {
             return false;
         }
         return true;
@@ -212,39 +294,63 @@ class RemoteAPI {
 
     // *****************************************************************************
     // return false if we're not logged in
-    private function VerifyLoggedIn($caller) {
-        if ($this->status != RemoteAPI::RemoteAPI_status_loggedin) {
+    /**
+     * Verifyloggedin.
+     * @param mixed $caller
+     * @return bool
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    private function verifyloggedin($caller) {
+        if ($this->status != self::RemoteAPI_status_loggedin) {
             return false;
         }
         return true;
     }
 
     // *****************************************************************************
-  // replace these 'resourceTypes' with the names of your resourceTypes
-    private function VerifyValidResourceType( $resourceType ) {
+    // replace these 'resourceTypes' with the names of your resourceTypes
+    /**
+     * Verifyvalidresourcetype.
+     * @param mixed $resourcetype
+     * @return bool
+     */
+    private function verifyvalidresourcetype($resourcetype ) {
 
-        switch ($resourceType) {
+        switch ($resourcetype) {
             case 'node':
             case 'user':
             case 'thingy':
                 return true;
-            default: return false;
+            default:
+return false;
         }
     }
 
     // *****************************************************************************
     // Perform the common logic for performing an HTTP request with cURL
     // return an object with 'response', 'error' and 'info' fields.
-    private function CurlHttpRequest($caller, $url, $method, $data, $includeAuthCookie = false, $includeCSRFToken = false ) {
+    /**
+     * Curlhttprequest.
+     * @param mixed $caller
+     * @param string $url
+     * @param mixed $method
+     * @param object $data
+     * @param mixed $includeauthcookie
+     * @param mixed $includecsrftoken
+     * @return mixed
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
+     */
+    private function curlhttprequest($caller, $url, $method, $data, $includeauthcookie = false, $includecsrftoken = false ) {
 
-        $ch = curl_init();    // create curl resource
+        $ch = curl_init();    // Create curl resource.
         switch ($method) {
             case 'POST': {
-                $options = $this->GetCurlPostOptions($url,$data, $includeAuthCookie, $includeCSRFToken);
+                $options = $this->GetCurlPostOptions($url, $data, $includeauthcookie, $includecsrftoken);
                 break;
             }
             case 'GET': {
-                $options = $this->GetCurlGetOptions($url, $includeAuthCookie);
+                $options = $this->GetCurlGetOptions($url, $includeauthcookie);
                 if (strpos($url, '?') !== false) {
                     $url = $url.'&'.$data;
                 } else {
@@ -253,12 +359,12 @@ class RemoteAPI {
                 break;
             }
             case 'PUT': {
-                $options = $this->GetCurlPutOptions($url, $data, $includeAuthCookie);
+                $options = $this->GetCurlPutOptions($url, $data, $includeauthcookie);
                 break;
             }
 
             case 'DELETE': {
-                $options = $this->GetCurlDeleteOptions($url, $includeAuthCookie);
+                $options = $this->GetCurlDeleteOptions($url, $includeauthcookie);
                 break;
             }
             default:
@@ -270,11 +376,11 @@ class RemoteAPI {
         curl_setopt_array($ch, $options);
 
         // I had to do this as my hosting provider had dns cache issues.
-        $ip = gethostbyname(parse_url($url,  PHP_URL_HOST));
+        gethostbyname(parse_url($url,  PHP_URL_HOST));
 
         $ret = new stdClass;
         $ret->response_raw = curl_exec($ch);
-        // according to: https://www.w3.org/Protocols/rfc2616/rfc2616-sec6.html
+        // According to: https://www.w3.org/Protocols/rfc2616/rfc2616-sec6.html
         // headers and content are separated by double CRLF.
         $parts = explode("\r\n\r\n", $ret->response_raw);
 
@@ -288,28 +394,27 @@ class RemoteAPI {
         }
 
         // Break up the header data into its respective parts per line. This creates
-        // two arrays, one with all the keys, and the other with all the values
+        // two arrays, one with all the keys, and the other with all the values.
         preg_match_all("/(.*?): (.*?)\r\n/", $headers, $matches);
 
-        // make a keyed array of headers
+        // Make a keyed array of headers.
         $ret->headers = array_combine($matches[1], $matches[2]);
 
-        // the only header that needs to be digested from here is Set-Cookie.
+        // The only header that needs to be digested from here is Set-Cookie.
         if (isset($ret->headers['Set-Cookie'])) {
-            //TODO: according to: http://tools.ietf.org/html/rfc6265#section-4.1.2
-            //TODO: there's a minor risk of a server returning multiple set-cookie
-            //TODO: headers. This probably won't take place in a drupal context, but
-            //TODO: this method of handling might need to be refactored.
-            //digest all the cookie details into key and value arrays.
+            // TODO: according to: http://tools.ietf.org/html/rfc6265#section-4.1.2
+            // TODO: there's a minor risk of a server returning multiple set-cookie
+            // TODO: headers. This probably won't take place in a drupal context, but
+            // TODO: this method of handling might need to be refactored.
+            // digest all the cookie details into key and value arrays.
             preg_match_all("/(.*?)=(.*?)(?:;|,(?!\s))/", $ret->headers['Set-Cookie'], $matches);
 
-            // combine the cookie details into a keyed array of values.
+            // Combine the cookie details into a keyed array of values.
             $ret->headers['Set-Cookie'] = array_combine($matches[1], $matches[2]);
 
         }
-        $ret->response_raw = $body;    // echo "'".$ret->response."'";
+        $ret->response_raw = $body;    // Echo "'".$ret->response."'";.
 
-        // $ret->body = $ret->response;
         $ret->body      = $body;
         $ret->error     = curl_error($ch);
         $ret->info      = curl_getinfo($ch);
@@ -334,15 +439,19 @@ class RemoteAPI {
     }
 
     // *****************************************************************************
-    // Connect: uses the cURL library to handle system connect 
-    public function Connect() {
+    // Connect: uses the cURL library to handle system connect
+    /**
+     * Connect.
+     * @return mixed
+     */
+    public function connect() {
 
-        $callerId = 'RemoteAPI->Connect';
-        if (!$this->VerifyLoggedIn($callerId)) {
+        $callerid = 'RemoteAPI->Connect';
+        if (!$this->VerifyLoggedIn($callerid)) {
             if (function_exists('debug_trace')) {
                 debug_trace("Connect Error: Could not check is logged in", TRACE_DEBUG_FINE);
             }
-            return null; // error.
+            return null; // Error.
         }
 
         // First lets get CSRF Token from services.
@@ -350,11 +459,10 @@ class RemoteAPI {
 
         if ($this->drupalversion < 8) {
             $url = $this->endpoint_uri.'/system/connect';
-            $ret = $this->CurlHttpRequest($callerId, $url, 'POST', "", true, true);
+            $ret = $this->CurlHttpRequest($callerid, $url, 'POST', "", true, true);
         } else {
-            // $url = $this->host_uri.'/user/login_status?_format=json';
             $url = $this->host_uri.'/system/connect?_format=json';
-            $ret = $this->CurlHttpRequest($callerId, $url, 'GET', "", true, true);
+            $ret = $this->CurlHttpRequest($callerid, $url, 'GET', "", true, true);
         }
 
         if ($ret->info['http_code'] != 200) {
@@ -372,28 +480,35 @@ class RemoteAPI {
 
     // *****************************************************************************
     // Login: uses the cURL library to handle login
-    public function Login($username, $password, &$debug = null) {
+    /**
+     * Login.
+     * @param string $username
+     * @param mixed $password
+     * @param mixed $debug
+     * @return mixed
+     */
+    public function login($username, $password, &$debug = null) {
 
-        $callerId = 'RemoteAPI->Login';
+        $callerid = 'RemoteAPI->Login';
 
-        if (!$this->VerifyUnconnected($callerId)) {
+        if (!$this->VerifyUnconnected($callerid)) {
             $debug = "there is an active connection.";
-            return null; // error
+            return null; // Error.
         }
 
         if ($this->drupalversion < 8) {
             $url = $this->endpoint_uri.'/user/login';
-            $data = array('name' => $username, 'username' => $username, 'password' => $password, 'pass' => $password);
+            $data = ['name' => $username, 'username' => $username, 'password' => $password, 'pass' => $password];
             $data = http_build_query($data, '', '&');
             // Get a CSRF Token for login to be able to login multiple times without logging out.
             $this->CSRFToken = $this->GetCSRFToken();
 
-            $ret = $this->CurlHttpRequest($callerId, $url, 'POST', $data, false, true);
+            $ret = $this->CurlHttpRequest($callerid, $url, 'POST', $data, false, true);
             if ($ret->info['http_code'] == 200) {
                 // Success !
                 $this->sessid  = $ret->response->sessid;
                 $this->session = $ret->response->session_name;
-                $this->status = RemoteAPI::RemoteAPI_status_loggedin;
+                $this->status = self::RemoteAPI_status_loggedin;
                 // Update the CSRF Token after successful login.
                 $this->CSRFToken = $this->GetCSRFToken();
             } else {
@@ -401,31 +516,36 @@ class RemoteAPI {
             }
         } else {
             $url = $this->host_uri.'/user/login?_format=json';
-            $data = array('name' => $username, 'pass' => $password);
+            $data = ['name' => $username, 'pass' => $password];
             $data = json_encode($data);
-            $ret = $this->CurlHttpRequest($callerId, $url, 'POST', $data, false, false);
+            $ret = $this->CurlHttpRequest($callerid, $url, 'POST', $data, false, false);
             if ($ret->info['http_code'] == 200) {
                 $this->CSRFToken = $ret->response->csrf_token;
 
                 $this->session = array_keys($ret->headers['Set-Cookie'])[0];
                 $this->sessid = $ret->headers['Set-Cookie'][$this->session];
-                $this->status = RemoteAPI::RemoteAPI_status_loggedin;
-                //TODO: there is a logout token as well, figure out what it does!
+                $this->status = self::RemoteAPI_status_loggedin;
+                // TODO: there is a logout token as well, figure out what it does!
                 $this->logoutToken = $ret->response->logout_token;
             }
         }
-        // return true if the query was successful, false otherwise
+        // Return true if the query was successful, false otherwise.
         return ($ret->info['http_code'] == 200);
 
     }
 
     // *****************************************************************************
     // Logout: uses the cURL library to handle logout
-    public function Logout(&$error = null) {
+    /**
+     * Logout.
+     * @param mixed $error
+     * @return mixed
+     */
+    public function logout(&$error = null) {
 
-        $callerId = 'RemoteAPI->Logout';
-        if (!$this->VerifyLoggedIn($callerId)) {
-            return null; // error
+        $callerid = 'RemoteAPI->Logout';
+        if (!$this->VerifyLoggedIn($callerid)) {
+            return null; // Error.
         }
 
         if ($this->drupalversion < 8) {
@@ -436,45 +556,52 @@ class RemoteAPI {
         // Get a CSRF Token for login to be able to login multiple times without logging out.
         $this->CSRFToken = $this->GetCSRFToken();
 
-        $ret = $this->CurlHttpRequest($callerId, $url, 'POST', null, true, true);
+        $ret = $this->CurlHttpRequest($callerid, $url, 'POST', null, true, true);
 
         if ($ret->info['http_code'] != 200) {
             if (!empty($ret->error)) {
-                $error = print_r($ret, true) . PHP_EOL;
+                $error = print_r($ret, true).PHP_EOL;
             }
 
             // Confirm local logout.
-            $this->status = RemoteAPI::RemoteAPI_status_unconnected;
+            $this->status = self::RemoteAPI_status_unconnected;
             $this->sessid  = '';
             $this->session = '';
             $this->CSRFToken = '';
             $this->logoutToken = '';
             return null;
         } else {
-            $this->status = RemoteAPI::RemoteAPI_status_unconnected;
+            $this->status = self::RemoteAPI_status_unconnected;
             $this->sessid  = '';
             $this->session = '';
             $this->CSRFToken = '';
             $this->logoutToken = '';
-            return true; // success!
+            return true; // Success!
         }
     }
 
     // **************************************************************************
     // Get the moodlesso settings from the endpoint operation on a resource type using cURL.
     // Return an array of resource descriptions, or null if an error occurs
-    public function Settings($options = null, &$debug = null) {
+    /**
+     * Settings.
+     * @param array $options
+     * @param mixed $debug
+     * @return mixed
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function settings($options = null, &$debug = null) {
 
-        $callerId = 'RemoteAPI->Settings';
+        $callerid = 'RemoteAPI->Settings';
 
         $url = $this->endpoint_uri;
 
-        $ret = $this->CurlHttpRequest($callerId, $url, 'GET', null, true);
+        $ret = $this->CurlHttpRequest($callerid, $url, 'GET', null, true);
 
         $debug = $ret;
 
         if ($ret->info['http_code'] <> 200 && $ret->info['http_code'] <> 406) {
-          return false;
+            return false;
         }
         return $ret->response;
     }
@@ -482,108 +609,139 @@ class RemoteAPI {
     // **************************************************************************
     // perform an 'Index' operation on a resource type using cURL.
     // Return an array of resource descriptions, or null if an error occurs
-    public function Index($resourceType, $options = null, &$debug = null) {
+    /**
+     * Index.
+     * @param mixed $resourcetype
+     * @param array $options
+     * @param mixed $debug
+     * @return mixed
+     */
+    public function index($resourcetype, $options = null, &$debug = null) {
 
-        $callerId = 'RemoteAPI->Index';
-        if (!$this->VerifyLoggedIn($callerId)) {
+        $callerid = 'RemoteAPI->Index';
+        if (!$this->VerifyLoggedIn($callerid)) {
             if (function_exists('debug_trace')) {
-                debug_trace("$callerId : Not logged in");
+                debug_trace("$callerid : Not logged in");
             }
-            return null; // login error
+            return null; // Login error.
         }
 
         if ($this->drupalversion < 8) {
-            $url = $this->endpoint_uri.'/'.$resourceType . $options;
+            $url = $this->endpoint_uri.'/'.$resourcetype.$options;
         } else {
-            $url = $this->host_uri.'/entity/index/'.$resourceType . $options.'&_format=json';
+            $url = $this->host_uri.'/entity/index/'.$resourcetype.$options.'&_format=json';
         }
 
-        $ret = $this->CurlHttpRequest($callerId, $url, 'GET', null, true);
+        $ret = $this->CurlHttpRequest($callerid, $url, 'GET', null, true);
         $debug = $ret;
 
         return $ret->response;
     }
 
-  // *****************************************************************************
-  // create a new resource of the named type given an array of data, using cURL
-  public function Create( $resourceType, $resourceData ) {
+    // *****************************************************************************
+    // create a new resource of the named type given an array of data, using cURL
+    /**
+     * Create.
+     * @param mixed $resourcetype
+     * @param mixed $resourcedata
+     * @return mixed
+     */
+    public function create($resourcetype, $resourcedata ) {
 
-    $callerId = 'RemoteAPI->Create: "'.$resourceType;
-    if (!$this->VerifyLoggedIn( $callerId )) {
-      return null; // error
-    }
-    if (!$this->VerifyValidResourceType($resourceType)) {
-      return null;
-    }
+        $callerid = 'RemoteAPI->Create: "'.$resourcetype;
+        if (!$this->VerifyLoggedIn( $callerid )) {
+            return null; // Error.
+        }
+        if (!$this->VerifyValidResourceType($resourcetype)) {
+            return null;
+        }
 
-    $url = $this->endpoint_uri.'/'.$resourceType;
-    $data = http_build_query($resourceData, '', '&');
-    $ret = $this->CurlHttpRequest($callerId, $url, 'POST', $data, true);
-    return $ret->response;
-  }
-
-  // **************************************************************************
-  // perform a 'GET' operation on the named resource type and id using cURL.
-  public function Get( $resourceType, $resourceId ) {
-
-    $callerId = 'RemoteAPI->Get: "'.$resourceType.'/'.$resourceId.'"';
-    if (!$this->VerifyLoggedIn( $callerId )) {
-      return null; // error
-    }
-    if (!$this->VerifyValidResourceType($resourceType)) {
-      return null;
+        $url = $this->endpoint_uri.'/'.$resourcetype;
+        $data = http_build_query($resourcedata, '', '&');
+        $ret = $this->CurlHttpRequest($callerid, $url, 'POST', $data, true);
+        return $ret->response;
     }
 
-    $url = $this->endpoint_uri.'/'.$resourceType.'/'.$resourceId;
-    $ret = $this->CurlHttpRequest($callerId, $url, 'GET', null, true);
-    return $ret->response;
-  }
+    // **************************************************************************
+    // perform a 'GET' operation on the named resource type and id using cURL.
+    /**
+     * Get.
+     * @param mixed $resourcetype
+     * @param int $resourceid
+     * @return mixed
+     */
+    public function get($resourcetype, $resourceid ) {
 
-  // *****************************************************************************
-  // update a resource given the resource type and updating array, using cURL.
-  public function Update( $resourceType, $resourceData ) {
+        $callerid = 'RemoteAPI->Get: "'.$resourcetype.'/'.$resourceid.'"';
+        if (!$this->VerifyLoggedIn( $callerid )) {
+            return null; // Error.
+        }
+        if (!$this->VerifyValidResourceType($resourcetype)) {
+            return null;
+        }
 
-    $callerId = 'RemoteAPI->Update: "'.$resourceType;
-    if (!$this->VerifyLoggedIn( $callerId )) {
-      return null; // error
-    }
-    if (!$this->VerifyValidResourceType($resourceType)) {
-      return null;
-    }
-    if (!isset($resourceData['data']['id'])) {
-      return null;
+        $url = $this->endpoint_uri.'/'.$resourcetype.'/'.$resourceid;
+        $ret = $this->CurlHttpRequest($callerid, $url, 'GET', null, true);
+        return $ret->response;
     }
 
-    $url = $this->endpoint_uri.'/'.$resourceType.'/'.$resourceData['data']['id'];
-    $data = http_build_query($resourceData, '', '&');
-    $ret = $this->CurlHttpRequest($callerId, $url, 'PUT', $data, true);
-    return $ret->response;
-  }
+    // *****************************************************************************
+    // update a resource given the resource type and updating array, using cURL.
+    /**
+     * Update.
+     * @param mixed $resourcetype
+     * @param mixed $resourcedata
+     * @return mixed
+     */
+    public function update($resourcetype, $resourcedata ) {
+
+        $callerid = 'RemoteAPI->Update: "'.$resourcetype;
+        if (!$this->VerifyLoggedIn( $callerid )) {
+            return null; // Error.
+        }
+        if (!$this->VerifyValidResourceType($resourcetype)) {
+            return null;
+        }
+        if (!isset($resourcedata['data']['id'])) {
+            return null;
+        }
+
+        $url = $this->endpoint_uri.'/'.$resourcetype.'/'.$resourcedata['data']['id'];
+        $data = http_build_query($resourcedata, '', '&');
+        $ret = $this->CurlHttpRequest($callerid, $url, 'PUT', $data, true);
+        return $ret->response;
+    }
 
     // *****************************************************************************
     // perform a 'DELETE' operation on the named resource type and id using cURL
-    public function Delete( $resourceType, $resourceId ) {
+    /**
+     * Delete.
+     * @param mixed $resourcetype
+     * @param int $resourceid
+     * @return mixed
+     */
+    public function delete($resourcetype, $resourceid ) {
 
-        $callerId = 'RemoteAPI->Delete: "'.$resourceType;
-        if (!$this->VerifyLoggedIn( $callerId )) {
-          return null; // error
+        $callerid = 'RemoteAPI->Delete: "'.$resourcetype;
+        if (!$this->VerifyLoggedIn( $callerid )) {
+            return null; // Error.
         }
-        if (!$this->VerifyValidResourceType($resourceType)) {
-          return null;
+        if (!$this->VerifyValidResourceType($resourcetype)) {
+            return null;
         }
 
-        $url = $this->endpoint_uri.'/'.$resourceType.'/'.$resourceId;
-        $ret = $this->CurlHttpRequest($callerId, $url, 'DELETE', null, true);
+        $url = $this->endpoint_uri.'/'.$resourcetype.'/'.$resourceid;
+        $ret = $this->CurlHttpRequest($callerid, $url, 'DELETE', null, true);
         return $ret->response;
     }
 
     /**
      * Extracts object field from internal array and value structure.
      */
-    public static function drupal8_extract($drupaluser_info) {
+    public static function drupal8_extract($drupaluserinfo) {
 
         $drupaluser = new StdClass;
-        foreach ($drupaluser_info as $key => $struct) {
+        foreach ($drupaluserinfo as $key => $struct) {
             if (empty($struct)) {
                 $drupaluser->$key = '';
             } else {
@@ -592,7 +750,7 @@ class RemoteAPI {
                     continue;
                 }
                 if (isset($struct[0]->format)) {
-                    // is likely a date.
+                    // Is likely a date.
                     $drupaluser->$key = strtotime($struct[0]->value);
                 } else if (count($struct) == 1) {
                     $drupaluser->$key = $struct[0]->value;
@@ -610,5 +768,5 @@ class RemoteAPI {
     }
 
 }
-// end of RemoteAPI object definition using cURL and not Drupal API
+// End of RemoteAPI object definition using cURL and not Drupal API.
 

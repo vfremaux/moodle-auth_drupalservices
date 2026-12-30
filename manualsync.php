@@ -14,6 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Manualsync of the auth_drupalservices plugin.
+ *
+ * @package auth_drupalservices
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
+ * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
@@ -54,10 +62,19 @@ if ($confirm) {
 }
 echo $OUTPUT->box_end();
 
-$drupalsyncloginurl = new moodle_url('/auth/drupalservices/manualsync.php', array('confirm' => 1, 'sesskey' => sesskey()));
-echo '<div id="drupal-accounts"><a href="'.$drupalsyncloginurl.'">'.get_string('confirmrunsync', 'auth_drupalservices').'</a></div>';
-$drupalforcedsyncloginurl = new moodle_url('/auth/drupalservices/manualsync.php', array('confirm' => 1, 'forceall' => 1, 'sesskey' => sesskey()));
-echo '<div id="drupal-accounts"><a href="'.$drupalforcedsyncloginurl.'">'.get_string('confirmrunsyncall', 'auth_drupalservices').'</a></div>';
+$drupalsyncloginurl = new moodle_url('/auth/drupalservices/manualsync.php', ['confirm' => 1, 'sesskey' => sesskey()]);
+echo '<div id="drupal-accounts"><a href="'.$drupalsyncloginurl.'">'.get_string(
+    'confirmrunsync',
+    'auth_drupalservices'
+).'</a></div>';
+$drupalforcedsyncloginurl = new moodle_url(
+    '/auth/drupalservices/manualsync.php',
+    ['confirm' => 1, 'forceall' => 1, 'sesskey' => sesskey()]
+);
+echo '<div id="drupal-accounts"><a href="'.$drupalforcedsyncloginurl.'">'.get_string(
+    'confirmrunsyncall',
+    'auth_drupalservices'
+).'</a></div>';
 
 echo $OUTPUT->box_end();
 

@@ -15,6 +15,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Auth of the auth_drupalservices plugin.
+ *
+ * Auth of the auth_drupalservices plugin.
+ *
  * Authentication Plugin: Drupal Services Single Sign-on
  *
  * This module is based on work by Arsham Skrenes.
@@ -26,12 +30,12 @@
  *
  * PHP version 5
  *
- * @category CategoryName
- * @package  Drupal_Services 
+ * @package  auth_drupalservices
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
- * @link     https://github.com/cannod/moodle-drupalservices 
+ * @link     https://github.com/cannod/moodle-drupalservices
  *
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -39,26 +43,29 @@ defined('MOODLE_INTERNAL') || die();
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
-require_once $CFG->libdir . '/authlib.php';
-require_once $CFG->dirroot . '/cohort/lib.php';
-require_once $CFG->dirroot . '/auth/drupalservices/REST-API.php';
+require_once($CFG->libdir.'/authlib.php');
+require_once($CFG->dirroot.'/cohort/lib.php');
+require_once($CFG->dirroot.'/auth/drupalservices/REST-API.php');
 
 /**
  * class auth_plugin_drupalservices
  *
- * @category CategoryName
- * @package  Drupal_Services 
+ * @package  Drupal_Services
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
  * @link     https://github.com/cannod/moodle-drupalservices
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods)
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
  */
 class auth_plugin_drupalservices extends auth_plugin_base {
 
     /**
      * Constructor
      */
-    function __construct() {
+    public function __construct() {
         $this->authtype = 'drupalservices';
         $this->config = get_config('auth_drupalservices');
     }
@@ -66,12 +73,13 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     /**
      * This plugin is for SSO only; Drupal handles the login
      *
-     * @param string $username the username 
-     * @param string $password the password 
+     * @param string $username the username
+     * @param string $password the password
      *
      * @return int return FALSE
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    function user_login($username, $password) {
+    public function user_login($username, $password) {
         return false;
     }
 
@@ -81,9 +89,12 @@ class auth_plugin_drupalservices extends auth_plugin_base {
      * login page where some other plugin will have to authenticate the user
      *
      * @return int return FALSE
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
+     * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
      */
-    function loginpage_hook() {
-        global $CFG, $USER, $SESSION, $DB;
+    public function loginpage_hook() {
+        global $CFG, $SESSION;
 
         $config = get_config('auth_drupalservices');
 
@@ -92,16 +103,16 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         if ($sso == 'no') {
             // This is a forced mode without Drupal match, for local accounts. Logout any pending session.
             $drupalsession = $this->get_drupal_session();
-            $apiObj = new RemoteAPI($this->config->host_uri, 1, $drupalsession);
-            $logoutret = $apiObj->Logout($logouterror);
+            $apiobj = new RemoteAPI($this->config->host_uri, 1, $drupalsession);
+            $apiobj->Logout($logouterror);
             $this->destroy_drupal_session();
             $drupalsession = $this->get_drupal_session();
             return;
         }
 
         if (array_key_exists('username', $_REQUEST)) {
-            // We are presenting a login locally. this is asking for a manual auth. so 
-            // override any session
+            // We are presenting a login locally. this is asking for a manual auth. so
+            // override any session.
             return;
         }
 
@@ -120,28 +131,27 @@ class auth_plugin_drupalservices extends auth_plugin_base {
                 // If we are not in dual login, or have a forced return to login through Drupal
                 // redirect to drupal login page with destination
                 // if (isset($SESSION->wantsurl) and (strpos($SESSION->wantsurl, $CFG->wwwroot) == 0)) {
-                    // the URL is set and within Moodle's environment
+                    // the URL is set and within Moodle's environment.
                     $urltogo = $CFG->wwwroot;
 
-                    if (isset($SESSION->wantsurl)) {
-                        if (!preg_match('/duallogin.php/', $SESSION->wantsurl)) {
-                            // Avoid duallogin loop.
-                            $urltogo = $SESSION->wantsurl;
-                            unset($SESSION->wantsurl);
-                        }
+                if (isset($SESSION->wantsurl)) {
+                    if (!preg_match('/duallogin.php/', $SESSION->wantsurl)) {
+                        // Avoid duallogin loop.
+                        $urltogo = $SESSION->wantsurl;
+                        unset($SESSION->wantsurl);
                     }
+                }
 
                     $path = ltrim(parse_url($urltogo, PHP_URL_PATH), '/');
 
                     $args = parse_url($urltogo, PHP_URL_QUERY);
-                    if ($args) {
-                        $args = '?' . $args;
-                    }
+                if ($args) {
+                    $args = '?'.$args;
+                }
                     // FIX so not hard coded.
-                    // echo "Redirecting to ".$this->config->host_uri . "/user/login?moodle_url=true&destination=" . $path . $args;
-                    redirect($this->config->host_uri . "/user/login?moodle_url=true&destination=" . $path . $args);
-                // }
-                return; // just send user to login page
+                    redirect($this->config->host_uri."/user/login?moodle_url=true&destination=".$path.$args);
+                /* } */
+                return; // Just send user to login page.
             } else {
                 // This is a bypass used by some situations such as multiroot alternatives.
                 // To be driven by config.php.
@@ -158,25 +168,24 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         // Create JSON cookie used to connect to drupal services.
         // So we connect to system/connect and we should get a valid drupal user.
 
-        $apiObj = new RemoteAPI($this->config->host_uri, 1, $drupalsession, $config->timeout);
+        $apiobj = new RemoteAPI($this->config->host_uri, 1, $drupalsession, $config->timeout);
 
-        // Connect to Drupal with this session
-        $ret = $apiObj->Connect();
+        // Connect to Drupal with this session.
+        $ret = $apiobj->Connect();
 
         if (is_null($ret)) {
             // Should we just return ?
             if (function_exists('debug_trace')) {
-                // debug_trace("could not connect to service user\n");
             }
             if (isloggedin() && !isguestuser()) {
-                // the user is logged-off of Drupal but still logged-in on Moodle
+                // The user is logged-off of Drupal but still logged-in on Moodle
                 // so we must now log-off the user from Moodle...
                 require_logout();
             }
             return;
         }
         if (function_exists('debug_trace')) {
-            debug_trace("<pre>Live session detected the user returned is\r\n".print_r($ret,true)."</pre>");
+            debug_trace("<pre>Live session detected the user returned is\r\n".print_r($ret, true)."</pre>");
         }
 
         if ($config->drupalversion >= 8) {
@@ -187,7 +196,7 @@ class auth_plugin_drupalservices extends auth_plugin_base {
 
         $uid = ''.$ret->user->uid; // Ensures scalarized.
 
-        if ($uid < 1) { //No anon
+        if ($uid < 1) { // No anon.
             return;
         }
         // The Drupal session is valid; now check if Moodle is logged in...
@@ -196,12 +205,12 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         }
 
         if ($config->drupalversion < 8) {
-            $drupaluser = $apiObj->Index("user/{$uid}");
+            $drupaluser = $apiobj->Index("user/{$uid}");
         } else {
             $drupaluser = $ret;
         }
         if (function_exists('debug_trace')) {
-            debug_trace("<pre>The full user data about this user is:\r\n".print_r($drupaluser,true)."</pre>");
+            debug_trace("<pre>The full user data about this user is:\r\n".print_r($drupaluser, true)."</pre>");
         }
 
         // Create/update looks up the user and writes updated information to the DB.
@@ -211,20 +220,20 @@ class auth_plugin_drupalservices extends auth_plugin_base {
 
         $user = get_complete_user_data('idnumber', $uid);
         if (function_exists('debug_trace')) {
-            debug_trace("<pre>the user that should have been created or updated is:\r\n".print_r($user,true)."</pre>");
+            debug_trace("<pre>the user that should have been created or updated is:\r\n".print_r($user, true)."</pre>");
         }
 
-        // Complete the login
+        // Complete the login.
         complete_user_login($user);
 
-        // Redirect
+        // Redirect.
         if (isset($SESSION->wantsurl) && (strpos($SESSION->wantsurl, $CFG->wwwroot) == 0)) {
-            // the URL is set and within Moodle's environment
+            // The URL is set and within Moodle's environment.
             $urltogo = $SESSION->wantsurl;
             unset($SESSION->wantsurl);
         } else {
-            // no wantsurl stored or external link. Go to homepage.
-            $urltogo = $CFG->wwwroot . '/';
+            // No wantsurl stored or external link. Go to homepage.
+            $urltogo = $CFG->wwwroot.'/';
             unset($SESSION->wantsurl);
         }
         redirect($urltogo);
@@ -238,17 +247,18 @@ class auth_plugin_drupalservices extends auth_plugin_base {
      * @param array $drupaluser the Drupal user array.
      *
      * @return array Moodle user
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
+     * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
      */
-    function create_update_user($drupaluser) {
+    public function create_update_user($drupaluser) {
         global $CFG, $DB;
-
-        $config = get_config('auth_drupalservices');
 
         $uid = ''.$drupaluser->user->uid; // Ensures scalarized.
 
         // Look for user with idnumber = uid instead of using usernames as
         // drupal username might have changed.
-        $user = $DB->get_record('user', array('idnumber' => $uid, 'mnethostid' => $CFG->mnet_localhost_id));
+        $user = $DB->get_record('user', ['idnumber' => $uid, 'mnethostid' => $CFG->mnet_localhost_id]);
 
         if (empty($user)) {
             // Build the new user object to be put into the Moodle database.
@@ -262,7 +272,7 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         $user->modified = time();
 
         // Blocked users in drupal have limited profile data to use, so updating their.
-        // status is all we can really do here
+        // status is all we can really do here.
         $status = $drupaluser->user->status;
 
         if ($status) {
@@ -282,7 +292,7 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         }
         $user->username = ''.$drupaluser->user->name; // Ensures scalarized.
 
-        // Trap admin nor guest that should NOT be synced
+        // Trap admin nor guest that should NOT be synced.
         if ($user->username == 'admin' || $user->username == 'guest') {
             return null;
         }
@@ -293,34 +303,38 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         $user->suspended = (($status) == 1 ? 0 : 1); // Ensures scalarized.
 
         // City (and maybe country) are required and have size requirements that need to be parsed.
-        if (empty($user->city)) $user->city = 'none';
-        if (empty($user->country)) $user->country = 'none'; // this is too big just to make a point
-        if (strlen($user->country) > 2) { //countries must be 2 digits only
+        if (empty($user->city)) {
+            $user->city = 'none';
+        }
+        if (empty($user->country)) {
+            $user->country = 'none'; // This is too big just to make a point.
+        }
+        if (strlen($user->country) > 2) { // Countries must be 2 digits only.
             $user->country = substr($user->country, 0, 2);
         }
 
         if (empty($user->id)) {
-            // add the new Drupal user to Moodle
+            // Add the new Drupal user to Moodle.
             $uid = $DB->insert_record('user', $user);
-            $user = $DB->get_record('user', array('username' => $user->username, 'mnethostid' => $CFG->mnet_localhost_id));
+            $user = $DB->get_record('user', ['username' => $user->username, 'mnethostid' => $CFG->mnet_localhost_id]);
             if (!$user) {
-                print_error('auth_drupalservicescantinsert', 'auth_db', $user->username);
+                throw new moodle_exception('auth_drupalservicescantinsert', 'auth_db', $user->username);
             }
         } else {
             // Update user information
-            //username "could" change in drupal. idnumber should never change.
+            // username "could" change in drupal. idnumber should never change.
             if (!$DB->update_record('user', $user)) {
-                print_error('auth_drupalservicescantupdate', 'auth_db', $user->username);
+                throw new moodle_exception('auth_drupalservicescantupdate', 'auth_db', $user->username);
             }
         }
 
         // CHANGE
-        // On successfull update or creation, process customfields if any
-        $customfields = $DB->get_records('user_info_field', array());
+        // On successfull update or creation, process customfields if any.
+        $customfields = $DB->get_records('user_info_field', []);
         foreach ($customfields as $cf) {
             $value = $this->_get_drupal_user_attribute($drupaluser, $cf->id, 'custom');
             if (!is_null($value)) {
-                if ($oldrec = $DB->get_record('user_info_data', array('userid' => $user->id, 'fieldid' => $cf->id))) {
+                if ($oldrec = $DB->get_record('user_info_data', ['userid' => $user->id, 'fieldid' => $cf->id])) {
                     $oldrec->data = $value;
                     $DB->update_record('user_info_data', $oldrec);
                 } else {
@@ -339,14 +353,15 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     }
 
     /**
-     * Retrieves a drupal attribute according all possibilities of 
-     * incoming datastructures. Handles json and applicaiton/xml 
+     * Retrieves a drupal attribute according all possibilities of
+     * incoming datastructures. Handles json and applicaiton/xml
      * decodings
      * @param objectref &$drupaluser full structure of a user given by drupal call ($api->Index()).
      * for drupal 8 drupaluser has been extracted as flat record, using drupal8_extract();
      * @param string $text the local field name.
      * @param string $custom. Empty string is standard attribute, 'custom' if customfield.
      * @return null of no mapping at all. String value or empty string if mapped.
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     private function _get_drupal_user_attribute(&$drupaluser, $field, $custom = false) {
 
@@ -364,7 +379,7 @@ class auth_plugin_drupalservices extends auth_plugin_base {
 
             if (!empty($drupalfield)) {
                 // There are several forms a user key can take in Drupal we've gotta check each one:
-                // We don't forget to scalarize all values
+                // We don't forget to scalarize all values.
                 if ($config->drupalversion < 8) {
                     if (!empty($drupaluser->{$drupalfield})) {
                         if (isset($drupaluser->{$drupalfield}->und[0]->value)) {
@@ -394,10 +409,10 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     /**
      * Run before logout
      *
-     * @return int TRUE if valid session. 
+     * @return int TRUE if valid session.
      */
-    function logoutpage_hook() {
-        global $CFG, $SESSION, $USER;
+    public function logoutpage_hook() {
+        global $CFG;
 
         // To be driven by config.php.
         if (!empty($CFG->auth_drupalservices_forcemoodlelogin)) {
@@ -406,12 +421,12 @@ class auth_plugin_drupalservices extends auth_plugin_base {
 
         $config = get_config('auth_drupalservices');
 
-        $base_url = $this->config->host_uri;
+        $baseurl = $this->config->host_uri;
         if ($drupalsession = $this->get_drupal_session() ) {
             if (!empty($config->call_logout_service)) {
-                // logout of drupal.
-                $apiObj = new RemoteAPI($base_url, 1, $drupalsession);
-                $ret = $apiObj->Logout();
+                // Logout of drupal.
+                $apiobj = new RemoteAPI($baseurl, 1, $drupalsession);
+                $ret = $apiobj->Logout();
 
                 if (!$config->duallogin) {
                     if (is_null($ret)) {
@@ -435,53 +450,55 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     /**
      * cron synchronization script
      *
-     * @param int $do_updates true to update existing accounts
+     * @param int $doupdates true to update existing accounts
      *
      * @return int
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
+     * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    function sync_users($do_updates = false, $forceall = false) {
+    public function sync_users($doupdates = false, $forceall = false) {
         global $CFG, $DB;
 
         $config = get_config('auth_drupalservices');
 
         // Process users in Moodle that no longer exist in Drupal.
-        $remote_user = $this->config->remote_user;
-        $remote_pw = $this->config->remote_pw;
-        $base_url = $this->config->host_uri;
-        $apiObj = new RemoteAPI($base_url);
+        $baseurl = $this->config->host_uri;
+        $apiobj = new RemoteAPI($baseurl);
 
-        // Required for authentication, and all other operations:
+        // Required for authentication, and all other operations.
         if (!empty($defaults->debug)) {
             mtrace("Settings: Login out (cleaning)<br/>");
         }
-        $logoutret = $apiObj->Logout($logouterror); // Ensure we have no session.
+        $apiobj->Logout($logouterror); // Ensure we have no session.
         if (!empty($defaults->debug)) {
             $str .= "Settings: Login in {$config->remote_user} (service user)<br/>";
         }
-        $isloggedin = $apiObj->Login($config->remote_user, $config->remote_pw, $loginerror);
+        $isloggedin = $apiobj->Login($config->remote_user, $config->remote_pw, $loginerror);
 
         if (!$isloggedin) {
             mtrace("ERROR: Login service HTTP fault!.\n");
             if ($debugret->info['http_code'] == 404) {
-                mtrace("ERROR: Login service unreachable!. ".print_r($debugret,true)." \n");
+                mtrace("ERROR: Login service unreachable!. ".print_r($debugret, true)." \n");
             }
             if ($debugret->info['http_code'] == 401) {
                 mtrace("ERROR: Login failed - check username and password!\n");
             } else if ($debugret->info['http_code'] !== 200) {
-                $error = "ERROR: Login to drupal failed with http code " . $debugret->info['http_code'];
+                $error = "ERROR: Login to drupal failed with http code ".$debugret->info['http_code'];
                 if (!empty($debugret->error)) {
-                    $error .= PHP_EOL . $debugret->error . PHP_EOL;
+                    $error .= PHP_EOL.$debugret->error.PHP_EOL;
                 }
                 mtrace($error);
             }
             return;
         }
-        // list external users since last update
+        // List external users since last update.
         $vid = (isset($this->config->last_vid) && !$forceall) ? $this->config->last_vid : 0;
         $pagesize = (isset($this->config->pagesize)) ? $this->config->pagesize : 100;
         $page = 0;
 
-        $drupalusers = $apiObj->Index('user',"?vid={$vid},page={$page},pagesize={$pagesize}");
+        $drupalusers = $apiobj->Index('user', "?vid={$vid},page={$page},pagesize={$pagesize}");
         if (is_null($drupalusers) || empty($drupalusers)) {
             mtrace("ERROR: Problems trying to get index of users!\n");
             return;
@@ -490,24 +507,24 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         // Ensure it is an array.
         $drupalusers = (array) $drupalusers;
 
-        // sync users in Drupal with users in Moodle (adding users if needed).
+        // Sync users in Drupal with users in Moodle (adding users if needed).
         mtrace(get_string('auth_drupalservicesuserstoupdate', 'auth_drupalservices', count($drupalusers)));
 
-        foreach ($drupalusers as $drupaluser_info) {
+        foreach ($drupalusers as $drupaluserinfo) {
 
-            // get the full user object rather than the prototype from the index service
-            // merge the listing and the full value because if the user is blocked, a full user will not be retrieved
+            // Get the full user object rather than the prototype from the index service
+            // merge the listing and the full value because if the user is blocked, a full user will not be retrieved.
             if ($config->drupalversion < 8) {
-                $drupaluser = (array)$drupaluser_info + (array)$apiObj->Index("user/{$drupaluser_info->uid}");
-                // recast drupaluser as an object
+                $drupaluser = (array)$drupaluserinfo + (array)$apiobj->Index("user/{$drupaluserinfo->uid}");
+                // Recast drupaluser as an object.
                 $drupaluser = (object)$drupaluser;
-                // the drupal services module strips off the mail attribute if the user requested is not
+                // The drupal services module strips off the mail attribute if the user requested is not
                 // either the user requesting, or a user with administer users permission.
                 // luckily the updates service has the value, so we have to copy it over.
-                $drupaluser->mail = $drupaluser_info->mail;
-                $drupaluser->uid = $drupaluser_info->uid;
+                $drupaluser->mail = $drupaluserinfo->mail;
+                $drupaluser->uid = $drupaluserinfo->uid;
             } else {
-                $drupaluser = $drupaluser_info;
+                $drupaluser = $drupaluserinfo;
             }
 
             if ($drupaluser->uid < 1) {
@@ -515,93 +532,87 @@ class auth_plugin_drupalservices extends auth_plugin_base {
                 mtrace("Skipping anon user - uid {$drupaluser->uid}");
                 continue;
             }
-            if (in_array($drupaluser->name, array('admin', 'guest'))) {
+            if (in_array($drupaluser->name, ['admin', 'guest'])) {
                 // No drupal local users.
                 mtrace("Skipping drupal local users - name {$drupaluser->name}");
                 continue;
             }
-            mtrace(get_string('auth_drupalservicesupdateuser', 'auth_drupalservices', $drupaluser->name . '(' . $drupaluser->uid . ')'));
+            mtrace(get_string('auth_drupalservicesupdateuser', 'auth_drupalservices', $drupaluser->name.'('.$drupaluser->uid.')'));
             $user = $this->create_update_user($drupaluser);
             if (empty($user)) {
-                // Something went wrong while creating the user
-                print_error('auth_drupalservicescreateaccount', 'auth_drupalservices', $drupaluser->name);
-                continue; //Next user
+                // Something went wrong while creating the user.
+                throw new moodle_exception('auth_drupalservicescreateaccount', 'auth_drupalservices', $drupaluser->name);
+                continue; // Next user.
             }
         }
 
-        // now that all the latest updates have been imported, store the revision point we are at.
+        // Now that all the latest updates have been imported, store the revision point we are at.
         set_config('last_vid', $drupaluser->vid, 'auth_drupalservices');
 
         // Now do cohorts.
         if ($this->config->cohorts != 0) {
-            $cohort_view = $this->config->cohort_view;
-            mtrace("Updating cohorts using services view - $cohort_view");
+            $cohortview = $this->config->cohort_view;
+            mtrace("Updating cohorts using services view - $cohortview");
             $context = context_system::instance();
-            //$processed_cohorts_list = array();
-            $drupal_cohorts = $apiObj->Index($cohort_view);
-            if (is_null($drupal_cohorts)) {
+            $drupalcohorts = $apiobj->Index($cohortview);
+            if (is_null($drupalcohorts)) {
                 mtrace("ERROR: Error retreiving cohorts!");
             } else {
                 // OK First lets create any Moodle cohorts that are in drupal.
-                foreach ($drupal_cohorts as $drupal_cohort) {
-                    if ($drupal_cohort->cohort_name == '') {
-                        continue; // We don't want an empty cohort name
+                foreach ($drupalcohorts as $drupalcohort) {
+                    if ($drupalcohort->cohort_name == '') {
+                        continue; // We don't want an empty cohort name.
                     }
-                    $drupal_cohort_list[] = $drupal_cohort->cohort_name;
-                    if (!$this->cohort_exists($drupal_cohort->cohort_name)) {
+                    $drupalcohortlist[] = $drupalcohort->cohort_name;
+                    if (!$this->cohort_exists($drupalcohort->cohort_name)) {
                         $newcohort = new stdClass();
-                        $newcohort->name = $drupal_cohort->cohort_name;
-                        $newcohort->idnumber = $drupal_cohort->cohort_id;
-                        $newcohort->description = $drupal_cohort->cohort_description;
+                        $newcohort->name = $drupalcohort->cohort_name;
+                        $newcohort->idnumber = $drupalcohort->cohort_id;
+                        $newcohort->description = $drupalcohort->cohort_description;
                         $newcohort->contextid = $context->id;
                         $newcohort->component = 'auth_drupalservices';
                         $cid = cohort_add_cohort($newcohort);
-                        print "Cohort $drupal_cohort->cohort_name ($cid) created!\n";
+                        print "Cohort $drupalcohort->cohort_name ($cid) created!\n";
                     }
                 }
                 // Next lets delete any Moodle cohorts that are not in drupal.
-                // Now create a unique array
-                $drupal_cohort_list = array_unique($drupal_cohort_list);
-                //print_r($drupal_cohort_list);
-                $moodle_cohorts = $this->moodle_cohorts();
-                //print_r($moodle_cohorts);
-                foreach ($moodle_cohorts as $moodle_cohort) {
-                    if (array_search($moodle_cohort->name, $drupal_cohort_list) === false) {
-                        print "$moodle_cohort->name not in drupal - deleteing\n";
-                        cohort_delete_cohort($moodle_cohort);
+                // Now create a unique array.
+                $drupalcohortlist = array_unique($drupalcohortlist);
+                $moodlecohorts = $this->moodle_cohorts();
+                foreach ($moodlecohorts as $moodlecohort) {
+                    if (array_search($moodlecohort->name, $drupalcohortlist) === false) {
+                        print "$moodlecohort->name not in drupal - deleteing\n";
+                        cohort_delete_cohort($moodlecohort);
                     }
-                    $moodle_cohorts_list[$moodle_cohort->id] = $moodle_cohort->name;
+                    $moodlecohortslist[$moodlecohort->id] = $moodlecohort->name;
                 }
                 // Cool. Now lets go through each user and add them to cohorts.
                 // arrays to use? $userlist - list of uids.
                 // $drupal_cohorts - view. $drupal_cohorts_list. Moodle lists.
                 foreach ($userlist as $uid) {
-                    $drupaluser_cohort_list = array();
-                    //print "$uid\n";
-                    $user = $DB->get_record('user', array('idnumber' => $uid, 'mnethostid' => $CFG->mnet_localhost_id));
+                    $drupalusercohortlist = [];
+                    $user = $DB->get_record('user', ['idnumber' => $uid, 'mnethostid' => $CFG->mnet_localhost_id]);
                     // Get array of cohort names this user belongs to.
-                    $drupaluser_cohorts = $this->drupal_user_cohorts($uid, $drupal_cohorts);
-                    foreach ($drupaluser_cohorts as $drupaluser_cohort) {
-                        //get the cohort id frm the moodle list.
-                        $cid = array_search($drupaluser_cohort->cohort_name, $moodle_cohorts_list);
-                        //print "$cid\n";
-                        if (!$DB->record_exists('cohort_members', array('cohortid' => $cid, 'userid' => $user->id))) {
+                    $drupalusercohorts = $this->drupal_user_cohorts($uid, $drupalcohorts);
+                    foreach ($drupalusercohorts as $drupalusercohort) {
+                        // Get the cohort id frm the moodle list.
+                        $cid = array_search($drupalusercohort->cohort_name, $moodlecohortslist);
+                        if (!$DB->record_exists('cohort_members', ['cohortid' => $cid, 'userid' => $user->id])) {
                             cohort_add_member($cid, $user->id);
-                            print "Added $user->username ($user->id) to cohort $drupaluser_cohort->cohort_name\n";
+                            print "Added $user->username ($user->id) to cohort $drupalusercohort->cohort_name\n";
                         }
 
                         // Create a list of enrolled cohorts to use later.
-                        $drupaluser_cohort_list[] = $cid;
+                        $drupalusercohortlist[] = $cid;
                     }
 
                     // Cool. now get this users list of moodle cohorts and compare.
                     // with drupal. remove from moodle if needed.
-                    $moodle_user_cohorts = $this->moodle_user_cohorts($user);
-                    //print_r($moodle_user_cohorts);
-                    foreach ($moodle_user_cohorts as $moodle_user_cohort) {
-                        if (array_search($moodle_user_cohort->cid, $drupaluser_cohort_list) === false) {
-                            cohort_remove_member($moodle_user_cohort->cid, $user->id);
-                            print "Removed $user->username ($user->id) from cohort $moodle_user_cohort->name\n";
+                    $moodleusercohorts = $this->moodle_user_cohorts($user);
+                    foreach ($moodleusercohorts as $moodleusercohort) {
+                        if (array_search($moodleusercohort->cid, $drupalusercohortlist) === false) {
+                            cohort_remove_member($moodleusercohort->cid, $user->id);
+                            print "Removed $user->username ($user->id) from cohort $moodleusercohort->name\n";
                         }
                     }
                 }
@@ -610,7 +621,7 @@ class auth_plugin_drupalservices extends auth_plugin_base {
 
         // LOGOUT.
         if (!empty($config->call_logout_service)) {
-            $ret = $apiObj->Logout();
+            $ret = $apiobj->Logout();
             if (is_null($ret)) {
                 mtrace("ERROR logging out!");
             } else {
@@ -622,33 +633,39 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     /**
      * Processes and stores configuration data for this authentication plugin.
      *
-     * @param array $config main config 
+     * @param array $config main config
      *
      * @return int TRUE
      */
-    //todo: I'm pretty sure this doesn't get used without the config_form that is now also gone
-    function process_config($config) {
+    // Todo: I'm pretty sure this doesn't get used without the config_form that is now also gone.
+    /**
+     * Process config.
+     * @param object $config
+     * @return bool
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
+     */
+    public function process_config($config) {
         if ($data = data_submitted() and confirm_sesskey()) {
             if (admin_write_settings($data)) {
-                $statusmsg = get_string('changessaved');
             }
         }
         return true;
-        // set to defaults if undefined
+        // Set to defaults if undefined.
         if (!isset($config->hostname)) {
             $config->hostname = 'http://';
         } else {
-            // remove trailing slash
+            // Remove trailing slash.
             $config->hostname = rtrim($config->hostname, '/');
         }
         if (!isset($config->endpoint)) {
             $config->endpoint = '';
         } else {
             if ((substr($config->endpoint, 0, 1) != '/')) {
-                //no preceding slash! Add one!
-                $config->endpoint = '/' . $config->endpoint;
+                // No preceding slash! Add one!
+                $config->endpoint = '/'.$config->endpoint;
             }
-            // remove trailing slash
+            // Remove trailing slash.
             $config->endpoint = rtrim($config->endpoint, '/');
         }
         if (!isset($config->remote_user)) {
@@ -685,72 +702,69 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     /**
      * Check if cohort exists. return true if so.
      *
-     * @param string $drupal_cohort_name name of drupal cohort 
+     * @param string $drupalcohortname name of drupal cohort
      *
      * @return int TRUE
      */
-    function cohort_exists($drupal_cohort_name) {
+    public function cohort_exists($drupalcohortname) {
         global $DB;
 
         $context = context_system::instance();
-        $clause = array('contextid' => $context->id);
+        $clause = ['contextid' => $context->id];
         $clause['component'] = 'auth_drupalservices';
-        $moodle_cohorts = $DB->get_records('cohort', $clause);
+        $moodlecohorts = $DB->get_records('cohort', $clause);
 
-        foreach ($moodle_cohorts as $moodle_cohort) {
-            if ($drupal_cohort_name == $moodle_cohort->name) {
+        foreach ($moodlecohorts as $moodlecohort) {
+            if ($drupalcohortname == $moodlecohort->name) {
                 return true;
             }
         }
-        // no match so return false
+        // No match so return false.
         return false;
     }
 
     /**
      * return list of cohorts
      *
-     * @return array moodle cohorts 
+     * @return array moodle cohorts
      */
-    function moodle_cohorts() {
+    public function moodle_cohorts() {
         global $DB;
 
         $context = context_system::instance();
-        $clause = array('contextid' => $context->id);
+        $clause = ['contextid' => $context->id];
         $clause['component'] = 'auth_drupalservices';
-        $moodle_cohorts = $DB->get_records('cohort', $clause);
-        //foreach ($moodle_cohorts as $moodle_cohort) {
-        //  $moodle_cohorts_list[$moodle_cohort->id] = $moodle_cohort->name;
-        // }
-        return $moodle_cohorts;
+        $moodlecohorts = $DB->get_records('cohort', $clause);
+        /* } */
+        return $moodlecohorts;
     }
 
     /**
      * Return an array of cohorts this uid is in.
      *
      * @param int $uid The drupal UID
-     * @param array $drupal_cohorts All drupal cohorts 
+     * @param array $drupalcohorts All drupal cohorts
      *
-     * @return array cohorts for this user 
+     * @return array cohorts for this user
      */
-    function drupal_user_cohorts($uid, $drupal_cohorts) {
-        $user_cohorts = array();
-        foreach ($drupal_cohorts as $drupal_cohort) {
-            if ($uid == $drupal_cohort->uid) {
-                //$user_cohorts[] = $drupal_cohort->cohort_name;
-                $user_cohorts[] = $drupal_cohort;
+    public function drupal_user_cohorts($uid, $drupalcohorts) {
+        $usercohorts = [];
+        foreach ($drupalcohorts as $drupalcohort) {
+            if ($uid == $drupalcohort->uid) {
+                $usercohorts[] = $drupalcohort;
             }
         }
-        return $user_cohorts;
+        return $usercohorts;
     }
 
     /**
      * Return an array of moodle cohorts this user is in.
      *
-     * @param array $user Moodle user 
+     * @param array $user Moodle user
      *
      * @return array cohorts for this user
      */
-    function moodle_user_cohorts($user) {
+    public function moodle_user_cohorts($user) {
         global $DB;
 
         $sql = "
@@ -766,25 +780,24 @@ class auth_plugin_drupalservices extends auth_plugin_base {
             WHERE c.component = 'auth_drupalservices' AND
             cm.userid = ?
         ";
-        $user_cohorts = $DB->get_records_sql($sql, array($user->id));
-        return $user_cohorts;
+        $usercohorts = $DB->get_records_sql($sql, [$user->id]);
+        return $usercohorts;
     }
 
     /**
-     * Get Drupal session 
+     * Get Drupal session
      *
      * @param string $base_url This base URL
      *
-     * @return array session_name and session_id 
+     * @return array session_name and session_id
      */
-    function get_drupal_session() {
+    public function get_drupal_session() {
 
         $config = get_config('auth_drupalservices');
 
         // Otherwise use $base_url as session name, without the protocol
         // to use the same session identifiers across http and https.
-        list($protocol, $session_name) = explode('://', $config->host_uri, 2);
-        $prefix = 'SESS';
+        list($protocol, $sessionname) = explode('://', $config->host_uri, 2);
         if (strtolower($protocol) == 'https') {
             $sessprefix = 'SSESS';
         } else {
@@ -792,16 +805,15 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         }
 
         if (isset($config->cookiedomain)) {
-            $session_name = $config->cookiedomain;
+            $sessionname = $config->cookiedomain;
         }
 
-        $cookie_name = $sessprefix . substr(hash('sha256', $session_name), 0, 32);
-        $session_name = $sessprefix . substr(hash('sha256', $session_name), 0, 32);
-        // debug_trace('Checking cookie as '.$cookie_name.' based on '.$session_name);
+        $cookiename = $sessprefix.substr(hash('sha256', $sessionname), 0, 32);
+        $sessionname = $sessprefix.substr(hash('sha256', $sessionname), 0, 32);
 
-        if (isset($_COOKIE[$cookie_name])) {
-            $session_id = $_COOKIE[$cookie_name];
-            $return =array('session_name' => $session_name, 'cookie_name' => $session_name, 'session_id' => $session_id);
+        if (isset($_COOKIE[$cookiename])) {
+            $sessionid = $_COOKIE[$cookiename];
+            $return = ['session_name' => $sessionname, 'cookie_name' => $sessionname, 'session_id' => $sessionid];
             return $return;
         } else {
             return null;
@@ -809,19 +821,19 @@ class auth_plugin_drupalservices extends auth_plugin_base {
     }
 
     /**
-     * Get Drupal session 
+     * Get Drupal session
      *
      * @param string $base_url This base URL
      *
-     * @return array session_name and session_id 
+     * @return array session_name and session_id
      */
-    function destroy_drupal_session() {
+    public function destroy_drupal_session() {
 
         $config = get_config('auth_drupalservices');
 
         // Otherwise use $base_url as session name, without the protocol
         // to use the same session identifiers across http and https.
-        list($protocol, $session_name) = explode('://', $config->host_uri, 2);
+        list($protocol, $sessionname) = explode('://', $config->host_uri, 2);
         $prefix = 'SESS';
         if (strtolower($protocol) == 'https') {
             $sessprefix = 'SSESS';
@@ -830,30 +842,32 @@ class auth_plugin_drupalservices extends auth_plugin_base {
         }
 
         if (isset($config->cookiedomain)) {
-            $session_name = $config->cookiedomain;
+            $sessionname = $config->cookiedomain;
         }
 
-        $cookie_name = $prefix . substr(hash('sha256', $session_name), 0, 32);
-        $session_name = $sessprefix . substr(hash('sha256', $session_name), 0, 32);
+        $cookiename = $prefix.substr(hash('sha256', $sessionname), 0, 32);
+        $sessionname = $sessprefix.substr(hash('sha256', $sessionname), 0, 32);
 
-        if (isset($_COOKIE[$cookie_name])) {
-            setcookie($cookie_name, '', time() - 300, '/', $config->cookiedomain);
+        if (isset($_COOKIE[$cookiename])) {
+            setcookie($cookiename, '', time() - 300, '/', $config->cookiedomain);
         }
     }
 
     /**
      * below are static functions that only live here for namespacing reasons
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
      */
-    function unparse_url($parsed_url) {
-        $scheme   = isset($parsed_url['scheme']) ? $parsed_url['scheme'] . '://' : '';
-        $host     = isset($parsed_url['host']) ? $parsed_url['host'] : '';
-        $port     = isset($parsed_url['port']) ? ':' . $parsed_url['port'] : '';
-        $user     = isset($parsed_url['user']) ? $parsed_url['user'] : '';
-        $pass     = isset($parsed_url['pass']) ? ':' . $parsed_url['pass']  : '';
+    public function unparse_url($parsedurl) {
+        $scheme   = isset($parsedurl['scheme']) ? $parsedurl['scheme'].'://' : '';
+        $host     = isset($parsedurl['host']) ? $parsedurl['host'] : '';
+        $port     = isset($parsedurl['port']) ? ':'.$parsedurl['port'] : '';
+        $user     = isset($parsedurl['user']) ? $parsedurl['user'] : '';
+        $pass     = isset($parsedurl['pass']) ? ':'.$parsedurl['pass'] : '';
         $pass     = ($user || $pass) ? "$pass@" : '';
-        $path     = isset($parsed_url['path']) ? $parsed_url['path'] : '';
-        $query    = isset($parsed_url['query']) ? '?' . $parsed_url['query'] : '';
-        $fragment = isset($parsed_url['fragment']) ? '#' . $parsed_url['fragment'] : '';
+        $path     = isset($parsedurl['path']) ? $parsedurl['path'] : '';
+        $query    = isset($parsedurl['query']) ? '?'.$parsedurl['query'] : '';
+        $fragment = isset($parsedurl['fragment']) ? '#'.$parsedurl['fragment'] : '';
         return "$scheme$user$pass$host$port$path$query$fragment";
     }
 
@@ -862,28 +876,28 @@ class auth_plugin_drupalservices extends auth_plugin_base {
      * if $domain is true, a name part from the domain will be removed
      * if $domain is false, a name part will be removed from the path
      */
-    function dereference_url($hostname, $usedomain = true) {
+    public function dereference_url($hostname, $usedomain = true) {
         if ($webroot = parse_url($hostname)) {
-            //break up the hostname and path into name parts split up by the "." or "/" notation
+            // Break up the hostname and path into name parts split up by the "." or "/" notation.
             $domain = explode('.', $webroot['host']);
-            if (!array_key_exists('path',$webroot)) {
+            if (!array_key_exists('path', $webroot)) {
                 $webroot['path'] = '';
             }
             $path = explode('/', $webroot['path']);
-            // stripping out the last name part wouldn't make sense.
-            // this will leave domains like "http://localhost" alone
+            // Stripping out the last name part wouldn't make sense.
+            // this will leave domains like "http://localhost" alone.
             if (count($domain) > 1 && $usedomain) {
-                // remove the first (leftmost) domain part, then reassemble the hostname
+                // Remove the first (leftmost) domain part, then reassemble the hostname.
                 array_shift($domain);
             } else if (!$usedomain && count($path) > 1) {
-                // the request was to remove a file path
+                // The request was to remove a file path.
                 array_pop($path);
             } else {
                 return false;
             }
             $webroot['host'] = implode(".", $domain);
             $webroot['path'] = implode("/", $path);
-            $hostname = auth_plugin_drupalservices::unparse_url($webroot);
+            $hostname = self::unparse_url($webroot);
         }
         return $hostname;
     }
@@ -915,50 +929,51 @@ class auth_plugin_drupalservices extends auth_plugin_base {
      * path:    example.com/drupal
      * cookie:  .example.com
      *
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
-    function detect_sso_settings($cookiebydomain) {
+    public function detect_sso_settings($cookiebydomain) {
         $testconfig = new stdClass();
         $iloopbreak = 0;
         do {
             $cookiebypath = $cookiebydomain;
             do {
                 $iloopbreak++;
-                // generate a mock config where the base url and cookiedomain get modified
+                // Generate a mock config where the base url and cookiedomain get modified.
                 $test = parse_url($cookiebypath);
-                // The path key should exist to prevent notices from showing up
+                // The path key should exist to prevent notices from showing up.
                 if (!array_key_exists('path', $test)) {
                     $test['path'] = '';
                 }
                 // Check to see if the cookie domain is set to use a wildcard for this domain
-                // it is more likely that this will happen than the other one, so this check is first
-                $testconfig->cookiedomain = "." . $test['host'] . $test['path'];
+                // it is more likely that this will happen than the other one, so this check is first.
+                $testconfig->cookiedomain = ".".$test['host'].$test['path'];
                 $testconfig->host_uri = $cookiebypath;
                 if (function_exists('debug_trace')) {
                     debug_trace('checking cookiedomain : '.$testconfig->cookiedomain, TRACE_DEBUG_FINE);
                 }
-                $sso_config_discovered = auth_plugin_drupalservices::get_drupal_session($testconfig);
-                if (!$sso_config_discovered) {
-                    // check to see if the cookie is set to be this direct path (in the case of moodle/drupal in subdirectory mode)
+                $ssoconfigdiscovered = self::get_drupal_session($testconfig);
+                if (!$ssoconfigdiscovered) {
+                    /* check to see if the cookie is set to be this direct path (in the case of moodle/drupal in subdirectory mode) */
                     $testconfig->cookiedomain = $test['host'].$test['path'];
-                    $sso_config_discovered = auth_plugin_drupalservices::get_drupal_session($testconfig);
+                    $ssoconfigdiscovered = self::get_drupal_session($testconfig);
                 }
-                if ($sso_config_discovered) {
+                if ($ssoconfigdiscovered) {
                     if (function_exists('debug_trace')) {
                         debug_trace('found cookies! on cookiedomain: '.$testconfig->cookiedomain, TRACE_DEBUG_FINE);
                     }
                 }
-                // loop again until there are no items left in the path part of the url
-            } while ($iloopbreak < 100 && !$sso_config_discovered && $cookiebypath = auth_plugin_drupalservices::dereference_url($cookiebypath, false));
-                //loop again until there is only one item left in the domain part of the url
-        } while ($iloopbreak < 100 && !$sso_config_discovered && $cookiebydomain = auth_plugin_drupalservices::dereference_url($cookiebydomain, true));
+                // Loop again until there are no items left in the path part of the url.
+            } while ($iloopbreak < 100 && !$ssoconfigdiscovered && $cookiebypath = self::dereference_url($cookiebypath, false));
+                // Loop again until there is only one item left in the domain part of the url.
+        } while ($iloopbreak < 100 && !$ssoconfigdiscovered && $cookiebydomain = self::dereference_url($cookiebydomain, true));
 
         if ($iloopbreak >= 100) {
             // Output debugging message : this should never happen.
             debugging('An infinite loop was detected and bypassed please report this!'.$testconfig->cookiedomain, DEBUG_NORMAL);
         }
-        // if the right cookie domain setting was discovered, set it to the proper config variable
+        // If the right cookie domain setting was discovered, set it to the proper config variable.
 
-        if($sso_config_discovered) {
+        if ($ssoconfigdiscovered) {
             $config['host_uri'] = $cookiebypath;
             $config['cookiedomain'] = $testconfig->cookiedomain;
             return $config;

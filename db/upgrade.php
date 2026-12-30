@@ -26,26 +26,31 @@
  *
  * PHP version 5
  *
- * @category CategoryName
- * @package  Drupal_Services
+ * @package  auth_drupalservices
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
  * @link     https://github.com/cannod/moodle-drupalservices
  *
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
-function xmldb_auth_drupalservices_upgrade($oldversion){
+/**
+ * Xmldb auth drupalservices upgrade.
+ * @param mixed $oldversion
+ * @return bool
+ */
+function xmldb_auth_drupalservices_upgrade($oldversion) {
 
     if ($oldversion < 2014123000) {
         // This module has been tracking variables using the wrong name syntax. this retroactively goes
-        // back and fixes them to be the proper plugin key upon upgrade
+        // back and fixes them to be the proper plugin key upon upgrade.
         $config = get_config('auth/drupalservices');
         foreach ((array)$config as $key => $value) {
-          set_config($key, $value, 'auth_drupalservices');
+            set_config($key, $value, 'auth_drupalservices');
         }
         unset_all_config_for_plugin('auth/drupalservices');
         upgrade_plugin_savepoint(true, 2014123000, 'auth', 'drupalservices');

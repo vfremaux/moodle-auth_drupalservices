@@ -17,8 +17,9 @@
 /**
  * A scheduled task for LDAP user sync.
  *
- * @package    auth_drupalserviczs
+ * @package    auth_drupalservices
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 namespace auth_drupalservices\task;
@@ -47,7 +48,6 @@ class sync_task extends \core\task\scheduled_task {
      * Run users sync.
      */
     public function execute() {
-        global $CFG;
         if (is_enabled_auth('drupalservices')) {
             $auth = get_auth_plugin('drupalservices');
             $auth->sync_users(true);

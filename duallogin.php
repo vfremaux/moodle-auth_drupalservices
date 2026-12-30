@@ -16,6 +16,9 @@
 
 /**
  * This is explictely a non logged page thus unprotected.
+ * @package auth_drupalservices
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
+ * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
@@ -72,8 +75,8 @@ if (is_enabled_auth('netypareo')) {
     \auth_netypareo\xapi::add_login_elements($template);
 }
 
-$template->drupalforcedloginurl = new moodle_url('/login/index.php', array('sso' => 'drupal'));
-$template->moodleloginurl = new moodle_url('/login/index.php', array('sso' => 'no'));
+$template->drupalforcedloginurl = new moodle_url('/login/index.php', ['sso' => 'drupal']);
+$template->moodleloginurl = new moodle_url('/login/index.php', ['sso' => 'no']);
 
 echo $OUTPUT->render_from_template('auth_drupalservices/duallogin', $template);
 

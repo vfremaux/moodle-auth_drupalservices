@@ -39,7 +39,8 @@
  *
  * @package    auth_drupalservices
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @todo MDL-50264 This will be deleted in Moodle 3.2.
+ * TODO MDL-50264 This will be deleted in Moodle 3.2.
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
@@ -48,11 +49,11 @@
 
 define('CLI_SCRIPT', true);
 
-require(__DIR__.'/../../../config.php'); // global moodle config file.
+require(__DIR__.'/../../../config.php'); // Global moodle config file.
 require_once($CFG->dirroot.'/course/lib.php');
 require_once($CFG->libdir.'/clilib.php');
 
-// Ensure errors are well explained
+// Ensure errors are well explained.
 set_debugging(DEBUG_DEVELOPER, true);
 
 if (!is_enabled_auth('drupalservices')) {

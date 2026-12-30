@@ -1,4 +1,19 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 /**
  * Authentication Plugin: Drupal Services Single Sign-on
  *
@@ -11,12 +26,12 @@
  *
  * PHP version 5
  *
- * @category CategoryName
- * @package  Drupal_Services
+ * @package  auth_drupalservices
  * @author   Dave Cannon <dave@baljarra.com>
  * @license  http://www.gnu.org/copyleft/gpl.html GNU Public License
  * @link     https://github.com/cannod/moodle-drupalservices
  *
+ * @copyright  2018 Carlos Escobedo <carlos@moodle.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -28,14 +43,14 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir.'/authlib.php');
 require_once($CFG->dirroot.'/auth/drupalservices/auth.php');
 
-//this really shouldn't have to be reinstantiated
+// This really shouldn't have to be reinstantiated.
 $drupalauth = get_auth_plugin('drupalservices');
 
-//todo: this seemingly gets included 3 times when submitted - lets find out why
-// my guess is that its to run a validate/submit/load command set
+// Todo: this seemingly gets included 3 times when submitted - lets find out why
+// my guess is that its to run a validate/submit/load command set.
 
 
-/**
+/*
  * The two most important settings are the endpoint_uri and the cookiedomain.
  * The cookiedomain should be fairly easy to derive (see below) but the endpoint might be harder.
  * there are many possible configurations that mire this issue. For multidomain configurations the
@@ -66,13 +81,12 @@ $drupalauth = get_auth_plugin('drupalservices');
  * this could then be used during first time configuration and automate the settings better.
 **/
 
-$forceddefaults = array(
+$forceddefaults = [
     'autodetect' => 0,
-    // 'bypassall' => !optional_param('forcedrupalpass', false, PARAM_BOOL),
-);
+];
 
-// define default settings:
-$defaults = array(
+// Define default settings.
+$defaults = [
   'autodetect' => 0,
   'duallogin' => 1,
   'host_uri' => '',
@@ -84,31 +98,28 @@ $defaults = array(
   'cohorts' => 0,
   'cohort_view' => "",
   'debug' => 0,
-);
+];
 
 $config = get_config('auth_drupalservices');
 
 // If the configuration has never been set, we want the autodetect script to activate.
 $configempty = empty($config->host_uri);
 
-// Merge in the defaults
+// Merge in the defaults.
 $config = (array)$config + $defaults;
 
-// The defaults give us enough to actually start the endpoint/sso configuration and tests
+// The defaults give us enough to actually start the endpoint/sso configuration and tests.
 
 if ($configempty && is_enabled_auth('drupalservices') && $config['autodetect'] && $forceddefaults['autodetect']) {
     if (!empty($defaults['debug']) && function_exists('debug_trace')) {
-        debug_trace('Autodetect mode ON: No previous configuration detected, attempting auto configuration', TRACE_NOTICE, 'auth_drupalservices');
+        debug_trace(
+            'Autodetect mode ON: No previous configuration detected, attempting auto configuration',
+            TRACE_NOTICE,
+            'auth_drupalservices'
+        );
     }
 
     // Autodetect sso settings.
-    /*
-    if ($base_sso_settings = $drupalauth->detect_sso_settings($config['host_uri'])) {
-
-        // Merge in the resulting settings.
-        $config = $base_sso_settings + $config;
-    }
-    */
     if (!empty($defaults['debug']) && function_exists('debug_trace')) {
         debug_trace("Drupal services : Using the initial settings.", TRACE_NOTICE, 'auth_drupalservices');
     }
@@ -125,7 +136,7 @@ if ($configempty && is_enabled_auth('drupalservices') && $config['autodetect'] &
 $defaults = (object)$defaults;
 $config = (object)$config;
 
-// Build an endpoint status item here:
+// Build an endpoint status item here.
 $settings->add(new admin_setting_heading('drupalsso_status',
     new lang_string('servicestatus_header', 'auth_drupalservices'),
     new lang_string('servicestatus_header_info', 'auth_drupalservices')));
@@ -169,13 +180,13 @@ $settings->add(new admin_setting_configcheckbox('auth_drupalservices/duallogin',
     new lang_string('auth_drupalservices_duallogin', 'auth_drupalservices'),
     $defaults->duallogin, PARAM_BOOL));
 
-$drupaloptions = array('7' => 'Drupal <= 7', '8' => 'Drupal >= 8 ');
+$drupaloptions = ['7' => 'Drupal <= 7', '8' => 'Drupal >= 8 '];
 $settings->add(new admin_setting_configselect('auth_drupalservices/drupalversion',
     new lang_string('auth_drupalservices_drupalversion', 'auth_drupalservices'),
     new lang_string('auth_drupalservices_drupalversion_desc', 'auth_drupalservices'),
     7, $drupaloptions));
 
-// Now we should have all essential data. Let's try
+// Now we should have all essential data. Let's try.
 
 $endpoint_reachable = false;
 
@@ -216,23 +227,27 @@ if (!$configempty) {
     } else {
         // TODO: This should get converted into a proper message.
         $str .= $OUTPUT->box_start('error');
-        $str .= $OUTPUT->notification("The moodlesso service is unreachable. Please verify that you have the Mooodle SSO drupal module installed and enabled: http://drupal.org/project/moodle_sso ");
+        $str .= $OUTPUT->notification("The moodlesso service is unreachable. Please verify that you have the Mooodle SSO "
+            ."drupal module installed and enabled: http://drupal.org/project/moodle_sso ");
         $str .= $OUTPUT->box_end();
 
-        $settings->add(new admin_setting_heading('drupalsso_errormessage', new lang_string('misconfig', 'auth_drupalservices'), $str));
+        $settings->add(new admin_setting_heading(
+            'drupalsso_errormessage',
+            new lang_string('misconfig', 'auth_drupalservices'),
+            $str
+        ));
 
         return;
     }
 
     // We got a cookie domain from the remote Drupal.
-    $fulluser_keys = array();
+    $fulluser_keys = [];
     if ($config->cookiedomain) {
         if (!empty($defaults->debug) && function_exists('debug_trace')) {
             debug_trace("Using cookie domain : {$config->cookiedomain}<br/>", TRACE_NOTICE, 'auth_drupalservices');
         }
         $drupalsession = $drupalauth->get_drupal_session($config);
         // Now that the cookie domain is discovered, try to reach out to the endpoint to test SSO.
-        // $apiObj = new RemoteAPI($config->host_uri, 1, $drupalsession);
         $apiObj = new RemoteAPI($config->host_uri);
 
         // Connect to Drupal with this session.
@@ -272,7 +287,7 @@ if (!$configempty) {
                 $fulluser = (array)$loggedin_user->user;
             }
 
-            // Turn the fulluser fields into key/value options
+            // Turn the fulluser fields into key/value options.
             $fulluserkeys = array_combine(array_keys($fulluser), array_keys($fulluser));
         } else {
             $str .= $OUTPUT->box_start('error');
@@ -284,7 +299,11 @@ if (!$configempty) {
                 $str .= "Settings: Login '{$config->remote_user}' : <pre>".htmlentities(print_r($loginerror, true))."</pre><br/>";
             }
             $str .= $OUTPUT->box_end();
-            $settings->add(new admin_setting_heading('drupalsso_errormessage', new lang_string('misconfig', 'auth_drupalservices'), $str));
+            $settings->add(new admin_setting_heading(
+                'drupalsso_errormessage',
+                new lang_string('misconfig', 'auth_drupalservices'),
+                $str
+            ));
             return;
         }
     }
@@ -316,7 +335,7 @@ if ($config->cookiedomain !== false && $endpoint_reachable) {
     $desc = new lang_string('userfieldmap_header_desc', 'auth_drupalservices');
     $settings->add(new admin_setting_heading($key, $label, $desc));
 
-    $fieldoptions = array('' => '-- select --') + (array)$fulluserkeys;
+    $fieldoptions = ['' => '-- select --'] + (array)$fulluserkeys;
 
     foreach ($drupalauth->userfields as $field) {
         $key = 'auth_drupalservices/field_map_'.$field;
@@ -327,7 +346,7 @@ if ($config->cookiedomain !== false && $endpoint_reachable) {
     }
 
     // CHANGE : add support of custom fields.
-    $customfields = $DB->get_records('user_info_field', array());
+    $customfields = $DB->get_records('user_info_field', []);
     foreach ($customfields as $cf) {
         $key = 'auth_drupalservices/customfield_map_'.$cf->id;
         $label = $cf->shortname;
@@ -343,16 +362,14 @@ if ($config->cookiedomain !== false && $endpoint_reachable) {
     $desc = new lang_string('userimport_header_desc', 'auth_drupalservices');
     $settings->add(new admin_setting_heading($key, $label, $desc));
 
-//  $settings->add(new admin_setting_configselect('auth_drupalservices/remove_user',
-//    new lang_string('auth_drupalservicesremove_user_key', 'auth_drupalservices'),
-//    new lang_string('auth_drupalservicesremove_user', 'auth_drupalservices'),
-//    $defaults->remove_user, array(
-//      AUTH_REMOVEUSER_KEEP => get_string('auth_remove_keep', 'auth'),
-//      AUTH_REMOVEUSER_SUSPEND => get_string('auth_remove_suspend', 'auth'),
-//      AUTH_REMOVEUSER_FULLDELETE => get_string('auth_remove_delete', 'auth'),
-//    )));
+    // new lang_string('auth_drupalservicesremove_user', 'auth_drupalservices'),
+    // $defaults->remove_user, array(
+    // AUTH_REMOVEUSER_KEEP => get_string('auth_remove_keep', 'auth'),
+    // AUTH_REMOVEUSER_SUSPEND => get_string('auth_remove_suspend', 'auth'),
+    // AUTH_REMOVEUSER_FULLDELETE => get_string('auth_remove_delete', 'auth'),
+    /* ))); */
 
-    $yesnooptions = array(get_string('no'), get_string('yes'));
+    $yesnooptions = [get_string('no'), get_string('yes')];
 
     // Todo: these fields shouldn't be here if cohorts are not enabled in moodle.
     $key = 'auth_drupalservices/cohorts';
